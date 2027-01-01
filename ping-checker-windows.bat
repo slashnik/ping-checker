@@ -61,12 +61,10 @@ echo 1. Ping Google and restart adapter if ping fails
 echo 2. Ping Google a chosen number of times
 echo 3. Exit
 echo.
-set "CHOICE="
-set /p "CHOICE=Choose an option: "
-
-if "%CHOICE%"=="1" goto monitor
-if "%CHOICE%"=="2" goto multiple
-if "%CHOICE%"=="3" exit /b
+choice /C 123 /N /M "Choose an option:"
+if errorlevel 3 exit /b
+if errorlevel 2 goto multiple
+if errorlevel 1 goto monitor
 goto menu
 
 :: =====================================================================
@@ -115,8 +113,13 @@ goto monitorloop
 :multiple
 cls
 set "COUNT="
-set /p "COUNT=How many times should it ping Google? Enter a positive whole number: "
-if not defined COUNT goto menu
+for /f "delims=" %%A in ('powershell -NoProfile -Command "$count = Read-Host 'How many times should it ping Google? Enter a positive whole number'; if ($count -match '^[0-9]+$' -and [uint32]::TryParse($count, [ref]$parsed) -and $parsed -gt 0) { $parsed }"') do set "COUNT=%%A"
+if not defined COUNT (
+    echo.
+    echo Invalid number. Please enter a positive whole number.
+    pause
+    goto menu
+)
 
 echo.
 ping -n %COUNT% google.com
